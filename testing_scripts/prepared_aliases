@@ -1,8 +1,0 @@
-# Basic kubectl shortcut
-alias k=kubectl
-
-# Check current namespace
-alias kcn='kubectl config view --minify | grep namespace'
-
-# Change namespace (permanent for current context until changed again)
-alias kcns='kubectl config set-context --current --namespace'

@@ -1,0 +1,23 @@
+# create pod called nginx with image nginx
+k run nginx --image=nginx
+
+# create deployment called nginx with image nginx
+k create deployment nginx --image=nginx
+
+# create service nginx with port 80
+k expose deployment nginx --port=80
+
+# create configmap cm for k=v
+k create configmap cm --from-literal=k=v
+
+# create generic secret for k=v
+k create secret generic sec --from-literal=k=v
+
+# create role r with verb get and resource pods
+k create role r --verb=get --resource=pods
+
+# scale deployment nginx to 3 replicas
+k scale deployment nginx --replicas=3
+
+# update image to nginx v1.26
+k set image deployment/nginx nginx=nginx:1.26

@@ -1,0 +1,59 @@
+# Pods
+# Create pod called nginx with image nginx
+k run nginx --image=nginx
+
+# Pods
+# Create pod called busybox with image busybox and sleep 3600
+k run busybox --image=busybox --restart=Never -- sleep 3600
+
+# Deployments
+# Create deployment called nginx with image nginx and 3 replicas
+k create deploy app --image=nginx --replicas=3
+
+# Services
+# Creates a ClusterIP Service for the "app" Deployment that listens on port 80 and forwards traffic to port 8080 on the Pods.
+k expose deploy app --port=80 --target-port=8080
+
+# Services
+# Creates a ClusterIP Service named "my-svc" that listens on port 80 and forwards traffic to port 8080 on the target Pods.
+k create svc clusterip my-svc --tcp=80:8080
+
+# ConfigMaps & Secrets
+# creates a ConfigMap named "cm" with a single key-value pair where key="key" and value="value"
+k create configmap cm --from-literal=key=value
+
+# ConfigMaps & Secrets
+# Creates a generic Secret named "sec" with two data entries: one from a literal key-value pair (key="key", value="value") and another from the contents of "./file" (key="file", value=file contents)
+k create secret generic sec --from-literal=key=value --from-file=./file
+
+# RBAC
+# Creates a Role named "r" in the current namespace that allows "get" and "list" operations on pods
+k create role r --verb=get,list --resource=pods
+
+# RBAC
+# Creates a RoleBinding named "rb" that grants the Role "r" permissions to user "username" within the current namespace
+k create rolebinding rb --role=r --user=username
+
+# RBAC
+# Creates a ClusterRole named "cr" that allows "get" operation on pods across all namespaces
+k create clusterrole cr --verb=get --resource=pods
+
+# RBAC
+# Creates a ClusterRoleBinding named "crb" that grants the ClusterRole "cr" permissions to user "username" cluster-wide
+k create clusterrolebinding crb --clusterrole=cr --user=username
+
+# Scale / Image update
+# Scales the Deployment "app" to 5 replicas (increases or decreases the number of running Pods to 5)
+k scale deploy app --replicas=5
+
+# Scale / Image update
+# Updates the container named "nginx" in Deployment "app" to use the image "nginx:1.26" (triggers a rolling update)
+k set image deploy/app nginx=nginx:1.26
+
+# Generate YAML without applying
+# Generates YAML for a pod named 'nginx' with image 'nginx' without creating it
+k run nginx --image=nginx $do > pod.yaml
+
+# Generate YAML without applying
+# Generates YAML for a deployment named 'app' with image 'nginx' without creating it
+k create deploy app --image=nginx $do > deploy.yaml
