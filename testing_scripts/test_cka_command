@@ -1,0 +1,190 @@
+#!/bin/bash
+
+# Colors for better readability
+GREEN='\033[0;32m'
+RED='\033[0;31m'
+YELLOW='\033[1;33m'
+BLUE='\033[0;34m'
+NC='\033[0m' # No Color
+BOLD='\033[1m'
+
+# Check if file argument is provided
+if [ $# -eq 0 ]; then
+    echo -e "${RED}Error: No file provided${NC}"
+    echo "Usage: $0 <file_path>"
+    exit 1
+fi
+
+FILE="$1"
+
+# Check if file exists
+if [ ! -f "$FILE" ]; then
+    echo -e "${RED}Error: File '$FILE' not found${NC}"
+    exit 1
+fi
+
+# Function to highlight differences between two strings
+highlight_diff() {
+    local expected="$1"
+    local actual="$2"
+    
+    # Find first difference position
+    local len1=${#expected}
+    local len2=${#actual}
+    local max_len=$((len1 > len2 ? len1 : len2))
+    local diff_pos=-1
+    
+    for ((i=0; i<max_len; i++)); do
+        if [ "${expected:$i:1}" != "${actual:$i:1}" ]; then
+            diff_pos=$i
+            break
+        fi
+    done
+    
+    echo -e "\nExpected:"
+    echo -e "${GREEN}$expected${NC}"
+    echo -e "${RED}$actual${NC}"
+    
+    # Show marker at first difference
+    if [ $diff_pos -ge 0 ]; then
+        local marker=$(printf '%*s' $diff_pos '')
+        echo -e "${YELLOW}${marker}^${NC}"
+    fi
+}
+
+# Function to get user input with readline support (arrow keys, backspace, etc.)
+get_user_input() {
+    local prompt="$1"
+    local user_input
+    read -e -r -p "$prompt" user_input </dev/tty
+    echo "$user_input"
+}
+
+# Function to normalize quotes for comparison
+normalize_quotes() {
+    local text="$1"
+    # Replace all single quotes with double quotes for comparison
+    echo "$text" | sed "s/'/\"/g"
+}
+
+# Read file into array using a different method
+lines=()
+while IFS= read -r line; do
+    lines+=("$line")
+done < "$FILE"
+
+# Process bunches
+comment=""
+command=""
+total=0
+correct=0
+skipped=0
+
+echo -e "${BLUE}${BOLD}CKA Command Practice${NC}"
+echo -e "${BLUE}File: $FILE${NC}"
+echo -e "${YELLOW}Tip: Type ':skip' or ':s' to skip a command${NC}"
+echo -e "${YELLOW}Press Ctrl+C to exit at any time${NC}\n"
+
+for line in "${lines[@]}"; do
+    # Empty line marks end of bunch
+    if [ -z "$line" ]; then
+        if [ -n "$command" ]; then
+            ((total++))
+            
+            # Display the comment (prompt)
+            echo -e "\n${BLUE}${BOLD}=== Command #$total ===${NC}"
+            echo -e "${YELLOW}$comment${NC}"
+            echo -e "\n${BOLD}Type the command:${NC}"
+            
+            # Loop until correct answer or skip
+            while true; do
+                user_input=$(get_user_input "> ")
+                
+                # Check for skip command
+                if [ "$user_input" = ":skip" ] || [ "$user_input" = ":s" ]; then
+                    echo -e "${YELLOW}Skipped. Correct command was:${NC}"
+                    echo -e "${GREEN}$command${NC}"
+                    ((skipped++))
+                    break
+                fi
+                
+                # Compare input with expected command (normalize quotes)
+                normalized_input=$(normalize_quotes "$user_input")
+                normalized_command=$(normalize_quotes "$command")
+                
+                if [ "$normalized_input" = "$normalized_command" ]; then
+                    echo -e "${GREEN}✓ Correct!${NC}"
+                    ((correct++))
+                    break
+                else
+                    echo -e "${RED}✗ Incorrect.${NC}"
+                    highlight_diff "$command" "$user_input"
+                    echo -e "\n${YELLOW}Try again, or type ':skip' (or ':s') to skip:${NC}"
+                fi
+            done
+            
+            # Reset for next bunch
+            comment=""
+            command=""
+        fi
+        continue
+    fi
+    
+    # Lines starting with # are comments
+    if [[ "$line" =~ ^#.* ]]; then
+        if [ -n "$comment" ]; then
+            comment="$comment\n$line"
+        else
+            comment="$line"
+        fi
+    else
+        # Non-comment, non-empty line is the command
+        command="$line"
+    fi
+done
+
+# Process last bunch if file doesn't end with empty line
+if [ -n "$command" ]; then
+    ((total++))
+    
+    echo -e "\n${BLUE}${BOLD}=== Command #$total ===${NC}"
+    echo -e "${YELLOW}$comment${NC}"
+    echo -e "\n${BOLD}Type the command:${NC}"
+    
+    while true; do
+        user_input=$(get_user_input "> ")
+        
+        if [ "$user_input" = ":skip" ] || [ "$user_input" = ":s" ]; then
+            echo -e "${YELLOW}Skipped. Correct command was:${NC}"
+            echo -e "${GREEN}$command${NC}"
+            ((skipped++))
+            break
+        fi
+        
+        normalized_input=$(normalize_quotes "$user_input")
+        normalized_command=$(normalize_quotes "$command")
+        
+        if [ "$normalized_input" = "$normalized_command" ]; then
+            echo -e "${GREEN}✓ Correct!${NC}"
+            ((correct++))
+            break
+        else
+            echo -e "${RED}✗ Incorrect.${NC}"
+            highlight_diff "$command" "$user_input"
+            echo -e "\n${YELLOW}Try again, or type ':skip' (or ':s') to skip:${NC}"
+        fi
+    done
+fi
+
+# Display final statistics
+echo -e "\n${BLUE}${BOLD}=== Session Complete ===${NC}"
+echo -e "Total commands: $total"
+echo -e "${GREEN}Correct: $correct${NC}"
+echo -e "${YELLOW}Skipped: $skipped${NC}"
+
+if [ $total -gt 0 ]; then
+    percentage=$((correct * 100 / total))
+    echo -e "\n${BOLD}Success rate: $percentage%${NC}"
+fi
+
+# Made with Bob

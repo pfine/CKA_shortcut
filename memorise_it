@@ -1,0 +1,171 @@
+CKA exam - https://github.com/techiescamp/cka-certification-guide/blob/main/EXAM_DAY_GUIDE.md
+
+-----------------------------------------------------
+Navigating Nodes
+-----------------------------------------------------
+
+# You work from the base system — SSH into designated hosts
+ssh <nodename>
+
+# Get elevated privileges on any node
+sudo -i
+
+# Exit SSH session to return to base
+exit
+
+
+-----------------------------------------------------
+Pre-installed Tools (on all SSH hosts)
+-----------------------------------------------------
+
+kubectl 	Kubernetes CLI
+k           Alias for kubectl (with bash autocompletion)
+yq          YAML processor
+curl        HTTP requests
+wget        HTTP downloads
+man         Manual pages
+
+
+-----------------------------------------------------
+Allowed Resources During Exam
+-----------------------------------------------------
+You may open one additional browser tab pointing to:
+- https://kubernetes.io/docs
+- https://kubernetes.io/blog
+- https://helm.sh/docs
+
+
+-----------------------------------------------------
+⚡ First 5 Minutes of the Exam
+-----------------------------------------------------
+Run these immediately after logging in — do this on every node you SSH into:
+
+# 1. Confirm alias and autocompletion work (pre-configured on exam nodes)
+k version / -o yaml
+
+# 2. Set up speed shortcuts (if not already set)
+alias k=kubectl
+export do="--dry-run=client -o yaml"
+export now="--force --grace-period=0"
+
+# 3. Enable bash completion
+source <(kubectl completion bash)
+complete -F __start_kubectl k
+
+# 4. Configure vim for YAML editing
+echo "set tabstop=2" >> ~/.vimrc
+echo "set expandtab" >> ~/.vimrc
+echo "set shiftwidth=2" >> ~/.vimrc
+export KUBE_EDITOR=vim
+
+# 5. Check current context before every task
+k config get-contexts
+k config current-context
+
+
+⚙️ Imperative Commands Quick Reference
+
+# Pods
+k run nginx --image=nginx
+k run busybox --image=busybox --restart=Never -- sleep 3600
+
+# Deployments
+k create deploy app --image=nginx --replicas=3
+
+# Services
+k expose deploy app --port=80 --target-port=8080
+k create svc clusterip my-svc --tcp=80:8080
+
+# ConfigMaps & Secrets
+k create configmap cm --from-literal=key=value
+k create secret generic sec --from-literal=key=value --from-file=./file
+
+# RBAC
+k create role r --verb=get,list --resource=pods
+k create rolebinding rb --role=r --user=username
+k create clusterrole cr --verb=get --resource=pods
+k create clusterrolebinding crb --clusterrole=cr --user=username
+
+# Scale / Image update
+k scale deploy app --replicas=5
+k set image deploy/app nginx=nginx:1.26
+
+# Generate YAML without applying
+k run nginx --image=nginx $do > pod.yaml
+k create deploy app --image=nginx $do > deploy.yaml
+
+
+🔑 Essential kubectl One-Liners for Speed
+
+# Delete fast (no grace period)
+k delete pod my-pod $now
+
+# Switch namespace quickly
+k config set-context --current --namespace=my-namespace
+
+# Switch cluster context (required per task!)
+k config use-context <context-name>
+
+# Get all resources in a namespace
+k get all -n my-namespace
+
+# Check events (great for debugging)
+k get events --sort-by='.lastTimestamp' -n my-namespace
+
+# Explain resource fields without docs
+k explain pod.spec.containers.livenessProbe
+k explain deployment.spec.strategy
+k explain networkpolicy.spec
+
+# Check RBAC
+k auth can-i create pods --as=<user> -n <ns>
+
+# Check available API versions for a resource
+k api-resources | grep ingress
+k api-versions | grep networking
+
+🛠️ Vim Quick Reference (for the exam)
+
+i          → Enter INSERT mode
+Esc        → Return to COMMAND mode
+:wq        → Save and quit
+:q!        → Quit without saving
+dd         → Delete current line
+yy         → Copy (yank) current line
+p          → Paste after cursor
+u          → Undo
+gg         → Go to top of file
+G          → Go to bottom of file
+/pattern   → Search forward
+n          → Next search result
+:%s/old/new/g  → Replace all occurrences
+:set number    → Show line numbers
+:set paste     → Paste mode (avoids auto-indent issues)
+gg=G           → Auto-indent entire file (use carefully)
+
+
+🔧 Troubleshooting Quick Flow (30% of Exam)
+
+# Step 1 — Is the resource there? What state?
+k get <resource> -n <ns>
+
+# Step 2 — What does Kubernetes think is wrong?
+k describe <resource> <name> -n <ns>   # check Events at bottom
+
+# Step 3 — What does the application say?
+k logs <pod> -n <ns>
+k logs <pod> -n <ns> --previous        # if pod keeps crashing
+
+# Step 4 — Cluster-wide events
+k get events -n <ns> --sort-by='.lastTimestamp'
+
+# Step 5 — Node/kubelet issues (if node is NotReady)
+ssh <node>
+sudo -i
+systemctl status kubelet
+journalctl -u kubelet -f
+
+# Step 6 — Static pod issues (control plane components)
+ls /etc/kubernetes/manifests/
+cat /etc/kubernetes/manifests/kube-apiserver.yaml
+
