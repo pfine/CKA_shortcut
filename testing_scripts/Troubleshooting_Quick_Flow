@@ -1,0 +1,25 @@
+# Step 1 — Is the resource there? What state?
+k get <resource> -n <ns>
+
+# Step 2 — What does Kubernetes think is wrong?
+# check Events at bottom
+k describe <resource> <name> -n <ns>
+
+# Step 3 — What does the application say?
+k logs <pod> -n <ns>
+
+# Step 3 — if pod keeps crashing
+k logs <pod> -n <ns> --previous
+
+# Step 4 — Cluster-wide events
+k get events -n <ns> --sort-by='.lastTimestamp'
+
+# Step 5 — Node/kubelet issues (if node is NotReady)
+ssh <node>
+sudo -i
+systemctl status kubelet
+journalctl -u kubelet -f
+
+# Step 6 — Static pod issues (control plane components)
+ls /etc/kubernetes/manifests/
+cat /etc/kubernetes/manifests/kube-apiserver.yaml

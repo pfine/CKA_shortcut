@@ -1,0 +1,39 @@
+# Delete fast (no grace period)
+k delete pod my-pod $now
+
+# Switch namespace quickly to my-namespace
+k config set-context --current --namespace=my-namespace
+
+# Check which context you're currently in
+k config current-context
+
+# see all available contexts (current one marked with *)
+k config get-contexts
+
+# Switch cluster context (required per task!)
+k config use-context <context-name>
+
+# Get all resources in a namespace
+k get all -n my-namespace
+
+# Check events (great for debugging)
+k get events --sort-by='.lastTimestamp' -n my-namespace
+
+# Explain resource fields without docs
+# Show documentation for container health check configuration
+k explain pod.spec.containers.livenessProbe
+
+# Explain resource fields without docs
+# Show documentation for deployment update strategies (RollingUpdate/Recreate)
+k explain deployment.spec.strategy
+
+# Explain resource fields without docs
+# Show documentation for NetworkPolicy ingress/egress rules configuration
+k explain networkpolicy.spec
+
+# Check RBAC
+k auth can-i create pods --as=<user> -n <ns>
+
+# Check available API versions for a resource
+k api-resources | grep ingress
+k api-versions | grep networking
