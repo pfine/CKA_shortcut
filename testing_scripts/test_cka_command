@@ -139,7 +139,7 @@ for line in "${lines[@]}"; do
             expected_lines=()
             while IFS= read -r line; do
                 expected_lines+=("$line")
-            done < <(echo -e "$command")
+            done < <(echo "$command")
             
             user_lines=()
             skip_current=false
@@ -154,7 +154,7 @@ for line in "${lines[@]}"; do
                 # Check for skip command
                 if [ "$user_input" = ":skip" ] || [ "$user_input" = ":s" ]; then
                     echo -e "${YELLOW}Skipped. Correct command(s) was:${NC}"
-                    echo -e "${GREEN}$command${NC}"
+                    echo -e "${GREEN}${command}${NC}"
                     ((skipped++))
                     skip_current=true
                     break
@@ -176,7 +176,7 @@ for line in "${lines[@]}"; do
                 if [ $i -eq 0 ]; then
                     user_full="${user_lines[$i]}"
                 else
-                    user_full="$user_full\n${user_lines[$i]}"
+                    user_full="$user_full"$'\n'"${user_lines[$i]}"
                 fi
             done
             
@@ -205,7 +205,7 @@ for line in "${lines[@]}"; do
                             
                             if [ "$user_input" = ":skip" ] || [ "$user_input" = ":s" ]; then
                                 echo -e "${YELLOW}Skipped. Correct command(s) was:${NC}"
-                                echo -e "${GREEN}$command${NC}"
+                                echo -e "${GREEN}${command}${NC}"
                                 ((skipped++))
                                 skip_current=true
                                 break
@@ -224,7 +224,7 @@ for line in "${lines[@]}"; do
                             if [ $i -eq 0 ]; then
                                 user_full="${user_lines[$i]}"
                             else
-                                user_full="$user_full\n${user_lines[$i]}"
+                                user_full="$user_full"$'\n'"${user_lines[$i]}"
                             fi
                         done
                         normalized_input=$(normalize_quotes "$user_full")
@@ -250,14 +250,14 @@ for line in "${lines[@]}"; do
     # Lines starting with # are comments
     if [[ "$line" =~ ^#.* ]]; then
         if [ -n "$comment" ]; then
-            comment="$comment\n$line"
+            comment="$comment"$'\n'"$line"
         else
             comment="$line"
         fi
     else
         # Non-comment, non-empty line is part of the command
         if [ -n "$command" ]; then
-            command="$command\n$line"
+            command="$command"$'\n'"$line"
         else
             command="$line"
         fi
@@ -275,7 +275,7 @@ if [ -n "$command" ]; then
     expected_lines=()
     while IFS= read -r line; do
         expected_lines+=("$line")
-    done < <(echo -e "$command")
+    done < <(echo "$command")
     
     user_lines=()
     skip_current=false
@@ -288,7 +288,7 @@ if [ -n "$command" ]; then
         
         if [ "$user_input" = ":skip" ] || [ "$user_input" = ":s" ]; then
             echo -e "${YELLOW}Skipped. Correct command(s) was:${NC}"
-            echo -e "${GREEN}$command${NC}"
+            echo -e "${GREEN}${command}${NC}"
             ((skipped++))
             skip_current=true
             break
@@ -304,7 +304,7 @@ if [ -n "$command" ]; then
             if [ $i -eq 0 ]; then
                 user_full="${user_lines[$i]}"
             else
-                user_full="$user_full\n${user_lines[$i]}"
+                user_full="$user_full"$'\n'"${user_lines[$i]}"
             fi
         done
         normalized_input=$(normalize_quotes "$user_full")
@@ -330,7 +330,7 @@ if [ -n "$command" ]; then
                     
                     if [ "$user_input" = ":skip" ] || [ "$user_input" = ":s" ]; then
                         echo -e "${YELLOW}Skipped. Correct command(s) was:${NC}"
-                        echo -e "${GREEN}$command${NC}"
+                        echo -e "${GREEN}${command}${NC}"
                         ((skipped++))
                         skip_current=true
                         break
@@ -349,7 +349,7 @@ if [ -n "$command" ]; then
                     if [ $i -eq 0 ]; then
                         user_full="${user_lines[$i]}"
                     else
-                        user_full="$user_full\n${user_lines[$i]}"
+                        user_full="$user_full"$'\n'"${user_lines[$i]}"
                     fi
                 done
                 normalized_input=$(normalize_quotes "$user_full")
