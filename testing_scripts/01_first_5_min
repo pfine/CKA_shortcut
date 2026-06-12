@@ -17,7 +17,7 @@ export KUBE_EDITOR=vim
 # 5. Check current namespace - kcn
 alias kcn='kubectl config view --minify | grep namespace'
 
-# 6. Change namespace (permanent for current context until changed again) - kcns
+# 6. Change namespace (permanent for current context until changed again) - kn
 alias kn='kubectl config set-context --current --namespace'
 
 # 7. Check current context before every task - what context
