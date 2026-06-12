@@ -30,9 +30,9 @@ highlight_diff() {
     
     echo -e "\nExpected:"
     
-    # Convert \n to actual newlines for comparison
-    local expected_display=$(echo -e "$expected")
-    local actual_display=$(echo -e "$actual")
+    # Variables already contain actual newlines, no conversion needed
+    local expected_display="$expected"
+    local actual_display="$actual"
     
     # Split into arrays by newline
     IFS=$'\n' read -r -d '' -a expected_lines_arr <<< "$expected_display" || true
