@@ -8,14 +8,30 @@ BLUE='\033[0;34m'
 NC='\033[0m' # No Color
 BOLD='\033[1m'
 
+# Parse command line arguments
+REVERSE=false
+FILE=""
+
+while [[ $# -gt 0 ]]; do
+    case $1 in
+        -r|--reverse)
+            REVERSE=true
+            shift
+            ;;
+        *)
+            FILE="$1"
+            shift
+            ;;
+    esac
+done
+
 # Check if file argument is provided
-if [ $# -eq 0 ]; then
+if [ -z "$FILE" ]; then
     echo -e "${RED}Error: No file provided${NC}"
-    echo "Usage: $0 <file_path>"
+    echo "Usage: $0 [-r|--reverse] <file_path>"
+    echo "  -r, --reverse    Present sections in reverse order"
     exit 1
 fi
-
-FILE="$1"
 
 # Check if file exists
 if [ ! -f "$FILE" ]; then
@@ -111,6 +127,40 @@ while IFS= read -r line; do
     lines+=("$line")
 done < "$FILE"
 
+# Parse file into sections (bunches)
+sections=()
+current_section=""
+
+for line in "${lines[@]}"; do
+    if [ -z "$line" ]; then
+        # Empty line marks end of section
+        if [ -n "$current_section" ]; then
+            sections+=("$current_section")
+            current_section=""
+        fi
+    else
+        if [ -n "$current_section" ]; then
+            current_section="$current_section"$'\n'"$line"
+        else
+            current_section="$line"
+        fi
+    fi
+done
+
+# Add last section if file doesn't end with empty line
+if [ -n "$current_section" ]; then
+    sections+=("$current_section")
+fi
+
+# Reverse sections if -r flag is set
+if [ "$REVERSE" = true ]; then
+    reversed_sections=()
+    for ((i=${#sections[@]}-1; i>=0; i--)); do
+        reversed_sections+=("${sections[$i]}")
+    done
+    sections=("${reversed_sections[@]}")
+fi
+
 # Process bunches
 comment=""
 command=""
@@ -120,185 +170,77 @@ skipped=0
 
 echo -e "${BLUE}${BOLD}CKA Command Practice${NC}"
 echo -e "${BLUE}File: $FILE${NC}"
+if [ "$REVERSE" = true ]; then
+    echo -e "${YELLOW}Mode: Reverse order${NC}"
+fi
 echo -e "${YELLOW}Tip: Type ':skip' or ':s' to skip a command${NC}"
 echo -e "${YELLOW}Press Ctrl+C to exit at any time${NC}\n"
 
-for line in "${lines[@]}"; do
-    # Empty line marks end of bunch
-    if [ -z "$line" ]; then
-        if [ -n "$command" ]; then
-            ((total++))
-            
-            # Display the comment (prompt)
-            echo -e "\n${BLUE}${BOLD}=== Command #$total ===${NC}"
-            echo -e "${YELLOW}$comment${NC}"
-            echo -e "\n${BOLD}Type the command(s):${NC}"
-            
-            # For multi-line commands, collect all lines
-            # Split command by newlines properly
-            expected_lines=()
-            while IFS= read -r line; do
-                expected_lines+=("$line")
-            done < <(echo "$command")
-            
-            user_lines=()
-            skip_current=false
-            
-            # Read each line from user
-            for ((line_num=0; line_num<${#expected_lines[@]}; line_num++)); do
-                if [ ${#expected_lines[@]} -gt 1 ]; then
-                    echo -e "${BOLD}Line $((line_num+1))/${#expected_lines[@]}:${NC}"
-                fi
-                user_input=$(get_user_input "> ")
-                
-                # Check for skip command
-                if [ "$user_input" = ":skip" ] || [ "$user_input" = ":s" ]; then
-                    echo -e "${YELLOW}Skipped. Correct command(s) was:${NC}"
-                    echo -e "${GREEN}${command}${NC}"
-                    ((skipped++))
-                    skip_current=true
-                    break
-                fi
-                
-                user_lines+=("$user_input")
-            done
-            
-            # Skip comparison if user chose to skip
-            if [ "$skip_current" = true ]; then
-                comment=""
-                command=""
-                continue
-            fi
-            
-            # Join user lines with newlines
-            user_full=""
-            for ((i=0; i<${#user_lines[@]}; i++)); do
-                if [ $i -eq 0 ]; then
-                    user_full="${user_lines[$i]}"
-                else
-                    user_full="$user_full"$'\n'"${user_lines[$i]}"
-                fi
-            done
-            
-            # Compare input with expected command (normalize quotes)
-            normalized_input=$(normalize_quotes "$user_full")
-            normalized_command=$(normalize_quotes "$command")
-            
-            if [ "$normalized_input" = "$normalized_command" ]; then
-                echo -e "${GREEN}✓ Correct!${NC}"
-                ((correct++))
-            else
-                echo -e "${RED}✗ Incorrect.${NC}"
-                highlight_diff "$command" "$user_full"
-                
-                # Allow retry
-                while true; do
-                    echo -e "\n${YELLOW}Try again (or ':skip' to skip):${NC}"
-                    
-                    user_lines=()
-                        
-                        for ((line_num=0; line_num<${#expected_lines[@]}; line_num++)); do
-                            if [ ${#expected_lines[@]} -gt 1 ]; then
-                                echo -e "${BOLD}Line $((line_num+1))/${#expected_lines[@]}:${NC}"
-                            fi
-                            user_input=$(get_user_input "> ")
-                            
-                            if [ "$user_input" = ":skip" ] || [ "$user_input" = ":s" ]; then
-                                echo -e "${YELLOW}Skipped. Correct command(s) was:${NC}"
-                                echo -e "${GREEN}${command}${NC}"
-                                ((skipped++))
-                                skip_current=true
-                                break
-                            fi
-                            
-                            user_lines+=("$user_input")
-                        done
-                        
-                        # Check if user skipped during retry
-                        if [ "$skip_current" = true ]; then
-                            break
-                        fi
-                        
-                        user_full=""
-                        for ((i=0; i<${#user_lines[@]}; i++)); do
-                            if [ $i -eq 0 ]; then
-                                user_full="${user_lines[$i]}"
-                            else
-                                user_full="$user_full"$'\n'"${user_lines[$i]}"
-                            fi
-                        done
-                        normalized_input=$(normalize_quotes "$user_full")
-                        
-                        if [ "$normalized_input" = "$normalized_command" ]; then
-                            echo -e "${GREEN}✓ Correct!${NC}"
-                            ((correct++))
-                            break
-                        else
-                            echo -e "${RED}✗ Incorrect.${NC}"
-                            highlight_diff "$command" "$user_full"
-                        fi
-                    done
-            fi
-            
-            # Reset for next bunch
-            comment=""
-            command=""
-        fi
-        continue
-    fi
+# Process each section
+for section in "${sections[@]}"; do
+    comment=""
+    command=""
     
-    # Lines starting with # are comments
-    if [[ "$line" =~ ^#.* ]]; then
-        if [ -n "$comment" ]; then
-            comment="$comment"$'\n'"$line"
-        else
-            comment="$line"
-        fi
-    else
-        # Non-comment, non-empty line is part of the command
-        if [ -n "$command" ]; then
-            command="$command"$'\n'"$line"
-        else
-            command="$line"
-        fi
-    fi
-done
-
-# Process last bunch if file doesn't end with empty line
-if [ -n "$command" ]; then
-    ((total++))
-    
-    echo -e "\n${BLUE}${BOLD}=== Command #$total ===${NC}"
-    echo -e "${YELLOW}$comment${NC}"
-    echo -e "\n${BOLD}Type the command(s):${NC}"
-    
-    expected_lines=()
+    # Parse section into comment and command
     while IFS= read -r line; do
-        expected_lines+=("$line")
-    done < <(echo "$command")
-    
-    user_lines=()
-    skip_current=false
-    
-    for ((line_num=0; line_num<${#expected_lines[@]}; line_num++)); do
-        if [ ${#expected_lines[@]} -gt 1 ]; then
-            echo -e "${BOLD}Line $((line_num+1))/${#expected_lines[@]}:${NC}"
+        if [[ "$line" =~ ^#.* ]]; then
+            if [ -n "$comment" ]; then
+                comment="$comment"$'\n'"$line"
+            else
+                comment="$line"
+            fi
+        else
+            if [ -n "$command" ]; then
+                command="$command"$'\n'"$line"
+            else
+                command="$line"
+            fi
         fi
-        user_input=$(get_user_input "> ")
+    done <<< "$section"
+    
+    if [ -n "$command" ]; then
+        ((total++))
         
-        if [ "$user_input" = ":skip" ] || [ "$user_input" = ":s" ]; then
-            echo -e "${YELLOW}Skipped. Correct command(s) was:${NC}"
-            echo -e "${GREEN}${command}${NC}"
-            ((skipped++))
-            skip_current=true
-            break
+        # Display the comment (prompt)
+        echo -e "\n${BLUE}${BOLD}=== Command #$total ===${NC}"
+        echo -e "${YELLOW}$comment${NC}"
+        echo -e "\n${BOLD}Type the command(s):${NC}"
+        
+        # For multi-line commands, collect all lines
+        # Split command by newlines properly
+        expected_lines=()
+        while IFS= read -r line; do
+            expected_lines+=("$line")
+        done < <(echo "$command")
+        
+        user_lines=()
+        skip_current=false
+        
+        # Read each line from user
+        for ((line_num=0; line_num<${#expected_lines[@]}; line_num++)); do
+            if [ ${#expected_lines[@]} -gt 1 ]; then
+                echo -e "${BOLD}Line $((line_num+1))/${#expected_lines[@]}:${NC}"
+            fi
+            user_input=$(get_user_input "> ")
+            
+            # Check for skip command
+            if [ "$user_input" = ":skip" ] || [ "$user_input" = ":s" ]; then
+                echo -e "${YELLOW}Skipped. Correct command(s) was:${NC}"
+                echo -e "${GREEN}${command}${NC}"
+                ((skipped++))
+                skip_current=true
+                break
+            fi
+            
+            user_lines+=("$user_input")
+        done
+        
+        # Skip comparison if user chose to skip
+        if [ "$skip_current" = true ]; then
+            continue
         fi
         
-        user_lines+=("$user_input")
-    done
-    
-    # Skip comparison if user chose to skip
-    if [ "$skip_current" = false ]; then
+        # Join user lines with newlines
         user_full=""
         for ((i=0; i<${#user_lines[@]}; i++)); do
             if [ $i -eq 0 ]; then
@@ -307,66 +249,70 @@ if [ -n "$command" ]; then
                 user_full="$user_full"$'\n'"${user_lines[$i]}"
             fi
         done
+        
+        # Compare input with expected command (normalize quotes)
         normalized_input=$(normalize_quotes "$user_full")
         normalized_command=$(normalize_quotes "$command")
         
         if [ "$normalized_input" = "$normalized_command" ]; then
             echo -e "${GREEN}✓ Correct!${NC}"
             ((correct++))
-    else
-        echo -e "${RED}✗ Incorrect.${NC}"
-        highlight_diff "$command" "$user_full"
-        
-        while true; do
-            echo -e "\n${YELLOW}Try again (or ':skip' to skip):${NC}"
+        else
+            echo -e "${RED}✗ Incorrect.${NC}"
+            highlight_diff "$command" "$user_full"
             
-            user_lines=()
+            # Allow retry
+            while true; do
+                echo -e "\n${YELLOW}Try again (or ':skip' to skip):${NC}"
                 
-                for ((line_num=0; line_num<${#expected_lines[@]}; line_num++)); do
-                    if [ ${#expected_lines[@]} -gt 1 ]; then
-                        echo -e "${BOLD}Line $((line_num+1))/${#expected_lines[@]}:${NC}"
-                    fi
-                    user_input=$(get_user_input "> ")
+                user_lines=()
                     
-                    if [ "$user_input" = ":skip" ] || [ "$user_input" = ":s" ]; then
-                        echo -e "${YELLOW}Skipped. Correct command(s) was:${NC}"
-                        echo -e "${GREEN}${command}${NC}"
-                        ((skipped++))
-                        skip_current=true
+                    for ((line_num=0; line_num<${#expected_lines[@]}; line_num++)); do
+                        if [ ${#expected_lines[@]} -gt 1 ]; then
+                            echo -e "${BOLD}Line $((line_num+1))/${#expected_lines[@]}:${NC}"
+                        fi
+                        user_input=$(get_user_input "> ")
+                        
+                        if [ "$user_input" = ":skip" ] || [ "$user_input" = ":s" ]; then
+                            echo -e "${YELLOW}Skipped. Correct command(s) was:${NC}"
+                            echo -e "${GREEN}${command}${NC}"
+                            ((skipped++))
+                            skip_current=true
+                            break
+                        fi
+                        
+                        user_lines+=("$user_input")
+                    done
+                    
+                    # Check if user skipped during retry
+                    if [ "$skip_current" = true ]; then
                         break
                     fi
                     
-                    user_lines+=("$user_input")
-                done
-                
-                # Check if user skipped during retry
-                if [ "$skip_current" = true ]; then
-                    break
-                fi
-                
-                user_full=""
-                for ((i=0; i<${#user_lines[@]}; i++)); do
-                    if [ $i -eq 0 ]; then
-                        user_full="${user_lines[$i]}"
+                    user_full=""
+                    for ((i=0; i<${#user_lines[@]}; i++)); do
+                        if [ $i -eq 0 ]; then
+                            user_full="${user_lines[$i]}"
+                        else
+                            user_full="$user_full"$'\n'"${user_lines[$i]}"
+                        fi
+                    done
+                    normalized_input=$(normalize_quotes "$user_full")
+                    
+                    if [ "$normalized_input" = "$normalized_command" ]; then
+                        echo -e "${GREEN}✓ Correct!${NC}"
+                        ((correct++))
+                        break
                     else
-                        user_full="$user_full"$'\n'"${user_lines[$i]}"
+                        echo -e "${RED}✗ Incorrect.${NC}"
+                        highlight_diff "$command" "$user_full"
                     fi
                 done
-                normalized_input=$(normalize_quotes "$user_full")
-                
-                if [ "$normalized_input" = "$normalized_command" ]; then
-                    echo -e "${GREEN}✓ Correct!${NC}"
-                    ((correct++))
-                    break
-                else
-                    echo -e "${RED}✗ Incorrect.${NC}"
-                    highlight_diff "$command" "$user_full"
-                fi
-            done
         fi
     fi
-fi
+done
 
+# Display final statistics
 # Display final statistics
 echo -e "\n${BLUE}${BOLD}=== Session Complete ===${NC}"
 echo -e "Total commands: $total"
