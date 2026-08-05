@@ -1,39 +1,41 @@
-# Delete fast (no grace period)
+# 1. Delete fast (no grace period)
 k delete pod my-pod $now
 
-# Switch namespace quickly to my-namespace
+# 2. Switch namespace quickly to my-namespace
 k config set-context --current --namespace=my-namespace
 
-# Check which context you're currently in
+# 3. Check which context you're currently in
 k config current-context
 
-# see all available contexts (current one marked with *)
+# 4. See all available contexts (current one marked with *)
 k config get-contexts
 
-# Switch cluster context (required per task!)
+# 5. Switch cluster context (required per task!)
 k config use-context <context-name>
 
-# Get all resources in a namespace
+# 6. Get all resources in a namespace my-namespace
 k get all -n my-namespace
 
-# Check events (great for debugging)
+# 7. Check events (great for debugging)
 k get events --sort-by='.lastTimestamp' -n my-namespace
 
-# Explain resource fields without docs
+# 8. Explain resource fields without docs
 # Show documentation for container health check configuration
 k explain pod.spec.containers.livenessProbe
 
-# Explain resource fields without docs
+# 9. Explain resource fields without docs
 # Show documentation for deployment update strategies (RollingUpdate/Recreate)
 k explain deployment.spec.strategy
 
-# Explain resource fields without docs
+# 10. Explain resource fields without docs
 # Show documentation for NetworkPolicy ingress/egress rules configuration
 k explain networkpolicy.spec
 
-# Check RBAC
+# 11. Check RBAC
 k auth can-i create pods --as=<user> -n <ns>
 
-# Check available API versions for a resource
+# 12. Check available API versions for a resource: ingress
 k api-resources | grep ingress
+
+# 13. Check available API versions for a resource: networking
 k api-versions | grep networking

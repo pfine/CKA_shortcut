@@ -95,8 +95,8 @@ highlight_diff() {
         local exp_line="${expected_lines_arr[$line_idx]}"
         local act_line="${actual_lines_arr[$line_idx]}"
         
-        echo -e "${GREEN}$exp_line${NC}"
-        echo -e "${RED}$act_line${NC}"
+        printf "${GREEN}%s${NC}\n" "$exp_line"
+        printf "${RED}%s${NC}\n" "$act_line"
         
         # Show marker right after the line with the error
         if [ $line_idx -eq $diff_line_idx ] && [ $diff_char_pos -ge 0 ]; then
@@ -167,6 +167,9 @@ command=""
 total=0
 correct=0
 skipped=0
+incorrect=0
+total_attempts=0
+correct_attempts=0
 
 echo -e "${BLUE}${BOLD}CKA Command Practice${NC}"
 echo -e "${BLUE}File: $FILE${NC}"
@@ -226,7 +229,7 @@ for section in "${sections[@]}"; do
             # Check for skip command
             if [ "$user_input" = ":skip" ] || [ "$user_input" = ":s" ]; then
                 echo -e "${YELLOW}Skipped. Correct command(s) was:${NC}"
-                echo -e "${GREEN}${command}${NC}"
+                printf "${GREEN}%s${NC}\n" "${command}"
                 ((skipped++))
                 skip_current=true
                 break
@@ -254,14 +257,17 @@ for section in "${sections[@]}"; do
         normalized_input=$(normalize_quotes "$user_full")
         normalized_command=$(normalize_quotes "$command")
         
+        ((total_attempts++))
         if [ "$normalized_input" = "$normalized_command" ]; then
             echo -e "${GREEN}✓ Correct!${NC}"
             ((correct++))
+            ((correct_attempts++))
         else
             echo -e "${RED}✗ Incorrect.${NC}"
+            ((incorrect++))
             highlight_diff "$command" "$user_full"
             
-            # Allow retry
+            # Allow retry — every attempt is counted
             while true; do
                 echo -e "\n${YELLOW}Try again (or ':skip' to skip):${NC}"
                 
@@ -275,8 +281,9 @@ for section in "${sections[@]}"; do
                         
                         if [ "$user_input" = ":skip" ] || [ "$user_input" = ":s" ]; then
                             echo -e "${YELLOW}Skipped. Correct command(s) was:${NC}"
-                            echo -e "${GREEN}${command}${NC}"
+                            printf "${GREEN}%s${NC}\n" "${command}"
                             ((skipped++))
+                            ((incorrect--))
                             skip_current=true
                             break
                         fi
@@ -298,10 +305,11 @@ for section in "${sections[@]}"; do
                         fi
                     done
                     normalized_input=$(normalize_quotes "$user_full")
+                    ((total_attempts++))
                     
                     if [ "$normalized_input" = "$normalized_command" ]; then
                         echo -e "${GREEN}✓ Correct!${NC}"
-                        ((correct++))
+                        ((correct_attempts++))
                         break
                     else
                         echo -e "${RED}✗ Incorrect.${NC}"
@@ -313,15 +321,13 @@ for section in "${sections[@]}"; do
 done
 
 # Display final statistics
-# Display final statistics
 echo -e "\n${BLUE}${BOLD}=== Session Complete ===${NC}"
 echo -e "Total commands: $total"
-echo -e "${GREEN}Correct: $correct${NC}"
+echo -e "${GREEN}Correct (1st try): $correct${NC}"
+echo -e "${RED}Incorrect (needed retry): $incorrect${NC}"
 echo -e "${YELLOW}Skipped: $skipped${NC}"
 
-if [ $total -gt 0 ]; then
-    percentage=$((correct * 100 / total))
-    echo -e "\n${BOLD}Success rate: $percentage%${NC}"
+if [ $total_attempts -gt 0 ]; then
+    percentage=$((correct_attempts * 100 / total_attempts))
+    echo -e "\n${BOLD}Success rate: $percentage% ($correct_attempts correct / $total_attempts total attempts)${NC}"
 fi
-
-# Made with Bob

@@ -10,7 +10,7 @@ export now="--force --grace-period=0"
 source <(kubectl completion bash)
 complete -F __start_kubectl k
 
-# 4. Configure vim for YAML editing
+# 4. Configure vim for YAML editing -> vim file
 echo -e "set ts=2 sw=2 et nu ai\nsyn on" >> ~/.vimrc
 export KUBE_EDITOR=vim
 
@@ -20,6 +20,6 @@ alias kcn="kubectl config view --minify | grep namespace"
 # 6. Change namespace (permanent for current context until changed again) - kn
 alias kn="kubectl config set-context --current --namespace"
 
-# 7. Check current context before every task - what context
+# 7. Check current context (cluster) before every task - what context
 k config get-contexts
 k config current-context
