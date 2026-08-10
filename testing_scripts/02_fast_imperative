@@ -21,3 +21,9 @@ k scale deploy mydeploy --replicas=3
 
 # 8. update image nginx for deployment mydeploy to v1.26
 k set image deployment/mydeploy nginx=nginx:1.26
+
+# 9. List all resources and shortcuts
+k api-resources
+
+# 10. Explain me deployment
+k explain deploy

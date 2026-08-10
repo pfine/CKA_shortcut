@@ -20,6 +20,8 @@ alias kcn="kubectl config view --minify | grep namespace"
 # 6. Change namespace (permanent for current context until changed again) - kn
 alias kn="kubectl config set-context --current --namespace"
 
-# 7. Check current context (cluster) before every task - what context
+# 7. Check all current contexts
 k config get-contexts
+
+# 8. Check current context (cluster) before every task
 k config current-context
