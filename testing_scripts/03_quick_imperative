@@ -1,30 +1,34 @@
 # 1.1 Pods
-# Create pod called nginx with image nginx
-k run nginx --image=nginx
+# Create pod called mypod with image nginx
+k run mypod --image=nginx
 
 # 1.2 Pods
-# Create pod called busybox with image busybox and sleep 3600
-k run busybox --image=busybox --restart=Never -- sleep 3600
+# Create pod called mybusybox with image busybox and sleep 3600
+k run mybusybox --image=busybox --restart=Never -- sleep 3600
 
 # 2.1 Deployments
-# Create deployment called nginx with image nginx and 3 replicas
+# Create deployment called app with image nginx and 3 replicas
 k create deploy app --image=nginx --replicas=3
 
 # 3.1 Services
-# Creates a ClusterIP Service for the "app" Deployment that listens on port 80 and forwards traffic to port 8080 on the Pods.
+# Creates a ClusterIP Service for the "app" Deployment that listens on port 80 
+#   and forwards traffic to port 8080 on the Pods.
 k expose deploy app --port=80 --target-port=8080
 
 # 3.2 Services
-# Creates a ClusterIP Service named "my-svc" that listens on port 80 and forwards traffic to port 8080 on the target Pods.
-k create svc clusterip my-svc --tcp=80:8080
+# Creates a ClusterIP Service named "mysvc" that listens on port 80 
+#   and forwards traffic to port 8080 on the target Pods.
+k create svc clusterip mysvc --tcp=80:8080
 
 # 4.1 ConfigMaps & Secrets
-# creates a ConfigMap named "cm" with a single key-value pair where key="key" and value="value"
-k create configmap cm --from-literal=key=value
+# creates a ConfigMap named "mycm" with a single key-value pair where key="key" and value="value"
+k create cm mycm --from-literal=key=value
 
 # 4.2 ConfigMaps & Secrets
-# Creates a generic Secret named "sec" with two data entries: one from a literal key-value pair (key="key", value="value") and another from the contents of "./file" (key="file", value=file contents)
-k create secret generic sec --from-literal=key=value --from-file=./file
+# Creates a generic Secret named "mysec" with two data entries:
+#   one from a literal key-value pair (key="key", value="value") 
+#   and another from the contents of "./file" (key="file", value=file contents)
+k create secret generic mysec --from-literal=key=value --from-file=./file
 
 # 5.1 RBAC
 # Creates a Role named "r" in the current namespace that allows "get" and "list" operations on pods
